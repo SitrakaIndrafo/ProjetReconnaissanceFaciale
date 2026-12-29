@@ -10,7 +10,7 @@ app = FastAPI()
 modele = joblib.load("models/model.pkl")
 hog = cv2.HOGDescriptor((48, 48), (16, 16), (8, 8), (8, 8), 9)
 detecteur = cv2.CascadeClassifier(
-    cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+    cv2.data.haarcascades + "haarcascade_frontalface_alt2.xml"
 )
 
 
