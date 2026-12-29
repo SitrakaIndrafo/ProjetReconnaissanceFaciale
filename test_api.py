@@ -30,3 +30,7 @@ def test_image_sans_visage():
     png = cv2.imencode(".png", np.zeros((100, 100), np.uint8))[1].tobytes()
     r = client.post("/predire", files={"fichier": ("noir.png", png)})
     assert r.json() == {"erreur": "Aucun visage trouvé"}
+
+
+def test_page_contient_le_titre():
+    assert "Lecture d'expression faciale" in client.get("/").text

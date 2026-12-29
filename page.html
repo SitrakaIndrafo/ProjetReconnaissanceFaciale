@@ -16,7 +16,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Instrumen
 main{max-width:1280px;margin:auto;padding:20px 24px 14px;height:100vh;height:100dvh;
   display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:16px}
 
-header{display:flex;flex-direction:column;align-items:flex-start;gap:14px;
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 24px;
   padding-bottom:12px;border-bottom:1px solid var(--ink)}
 h1{margin:0;font-weight:600;font-size:clamp(24px,3.4vw,40px);line-height:1.05;letter-spacing:-.03em}
 .sous-titre{margin:0;font-size:14px;color:var(--muted)}
@@ -156,7 +156,7 @@ footer{display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:space-between;pa
 <body>
 <main>
 <header>
-  <h1>Lecture d'expression faciale</h1>
+  <h1>Lecture d'expression faciale</h1></br>
   <p class="sous-titre"><b>Sourire ou neutre ?</b> Le modèle estime l'expression la plus probable, sans jamais l'affirmer.</p>
 </header>
 
