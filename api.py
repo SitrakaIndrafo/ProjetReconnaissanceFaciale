@@ -34,6 +34,11 @@ def predire(fichier: UploadFile):
     if img is None:
         return {"erreur": "Ce fichier n'est pas une image"}
 
+    # Réduire les grandes photos pour économiser la mémoire du serveur
+    echelle = 1200 / max(img.shape)
+    if echelle < 1:
+        img = cv2.resize(img, None, fx=echelle, fy=echelle)
+
     visages = trouver_visages(img)
     if len(visages) == 0:
         return {"erreur": "Aucun visage trouvé"}
