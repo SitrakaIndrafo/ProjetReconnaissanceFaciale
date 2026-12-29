@@ -82,7 +82,7 @@ h2::after{content:"";flex:1;height:1px;background:var(--line)}
 #resultat{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
 #vide{border:1px dashed var(--line);border-radius:var(--r-l);padding:18px;color:var(--muted);font-size:14px}
 #vide strong{display:block;margin-bottom:6px;color:var(--ink);font-size:18px;font-weight:600;letter-spacing:-.01em}
-.analyse #vide,.fini #vide{display:none}
+.analyse #vide,.fini #vide,#resultat:has(#message:not([hidden])) #vide{display:none}
 #attente{display:none;font-size:32px;font-weight:600;letter-spacing:-.02em;color:var(--muted)}
 .analyse #attente{display:block}
 #attente::after{content:"";animation:points 1.2s steps(4,end) infinite}
