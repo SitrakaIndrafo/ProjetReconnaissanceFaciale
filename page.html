@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lecture d'expression faciale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F6F6F4;--ink:#111;--muted:#6F6F6F;--line:#DADAD6;--paper:#fff;--cale:#ECECE8;--r-s:4px;--r-l:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Instrument Sans","Segoe UI",system-ui,sans-serif}
+
+/* ---------- Cadre général : tout tient dans l'écran ---------- */
+main{max-width:1280px;margin:auto;padding:20px 24px 14px;height:100vh;height:100dvh;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:16px}
+
+header{display:flex;flex-direction:column;align-items:flex-start;gap:14px;
+  padding-bottom:12px;border-bottom:1px solid var(--ink)}
+h1{margin:0;font-weight:600;font-size:clamp(24px,3.4vw,40px);line-height:1.05;letter-spacing:-.03em}
+.sous-titre{margin:0;font-size:14px;color:var(--muted)}
+.sous-titre b{font-weight:600;color:var(--ink)}
+
+.grille{display:grid;grid-template-columns:7fr 5fr;gap:32px;min-height:0}
+section{display:flex;flex-direction:column;min-height:0}
+h2{margin:0 0 10px;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;display:flex;gap:12px;align-items:center}
+h2::after{content:"";flex:1;height:1px;background:var(--line)}
+.consigne{margin:0 0 10px;font-size:13.5px;color:var(--muted)}
+
+/* ---------- Panneau photo à hauteur fixe ---------- */
+#depot{flex:1;min-height:0;display:flex;position:relative;background:var(--paper);border:1px solid var(--line);
+  border-radius:var(--r-l);padding:12px;cursor:pointer;transition:border-color .2s,box-shadow .3s}
+#depot:hover{border-color:var(--ink)}
+#depot.survol{border-color:var(--ink);box-shadow:0 18px 40px -22px rgba(0,0,0,.45)}
+#depot:focus-within{outline:3px solid var(--ink);outline-offset:4px}
+#depot.rempli{cursor:default}
+#choix{position:absolute;opacity:0;width:1px;height:1px}
+
+#invite{flex:1;min-height:0;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:16px;
+  border:1px dashed var(--line);border-radius:10px}
+#invite strong{font-size:clamp(18px,2.4vw,24px);font-weight:600;letter-spacing:-.02em}
+#invite p{margin:0;color:var(--muted);font-size:14px}
+.bouton{display:inline-block;margin-top:6px;padding:11px 20px;background:var(--ink);color:var(--bg);border-radius:999px;
+  font-weight:600;font-size:14px;transition:transform .2s}
+#depot:hover .bouton{transform:translateY(-2px)}
+.conseils{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center;margin:8px 0 0;padding:0;list-style:none;font-size:13px;color:var(--muted)}
+.conseils li::before{content:"– "}
+
+#scene{flex:1;min-height:0;min-width:0;display:none;align-items:center;justify-content:center;overflow:hidden;
+  border-radius:var(--r-s);background:var(--cale);animation:entree .6s both}
+.rempli #invite{display:none}
+.rempli #scene{display:flex}
+#cadrage{position:relative;flex:none;overflow:hidden;background:var(--ink)}
+#apercu{display:block;width:100%;height:100%;transition:filter .5s}
+#scan{position:absolute;left:0;right:0;top:0;height:80px;opacity:0;pointer-events:none;
+  background:linear-gradient(to bottom,transparent,rgba(255,255,255,.5));border-bottom:2px solid #fff}
+.analyse #scan{opacity:1;animation:balayage 1.6s cubic-bezier(.6,0,.4,1) infinite}
+.analyse #apercu{filter:grayscale(.7) brightness(.8)}
+
+#cadre{position:absolute;pointer-events:none}
+#cadre i{position:absolute;width:16px;height:16px;border:0 solid #fff;filter:drop-shadow(0 0 2px rgba(0,0,0,.7));
+  opacity:0;transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .3s}
+#cadre i:nth-child(1){left:0;top:0;border-width:2px 0 0 2px;transform:translate(-14px,-14px)}
+#cadre i:nth-child(2){right:0;top:0;border-width:2px 2px 0 0;transform:translate(14px,-14px)}
+#cadre i:nth-child(3){left:0;bottom:0;border-width:0 0 2px 2px;transform:translate(-14px,14px)}
+#cadre i:nth-child(4){right:0;bottom:0;border-width:0 2px 2px 0;transform:translate(14px,14px)}
+#cadre.on i{opacity:1;transform:none}
+#cadre b{position:absolute;left:-2px;top:calc(100% + 6px);padding:4px 7px;background:#fff;color:var(--ink);
+  font-size:11px;font-weight:600;line-height:1;white-space:nowrap;opacity:0;transition:opacity .4s .5s}
+#cadre.on b{opacity:1}
+
+.legende{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;min-height:38px;font-size:13px;color:var(--muted)}
+#nomfichier{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nouvelle{display:none;flex:none;background:none;border:1px solid var(--ink);color:var(--ink);padding:9px 16px;border-radius:999px;
+  font-family:inherit;font-weight:600;font-size:13px;line-height:1;cursor:pointer;transition:background .2s,color .2s}
+#nouvelle:hover{background:var(--ink);color:var(--bg)}
+#nouvelle:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.rempli + .legende #nouvelle{display:inline-block}
+
+/* ---------- Résultat ---------- */
+#resultat{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+#vide{border:1px dashed var(--line);border-radius:var(--r-l);padding:18px;color:var(--muted);font-size:14px}
+#vide strong{display:block;margin-bottom:6px;color:var(--ink);font-size:18px;font-weight:600;letter-spacing:-.01em}
+.analyse #vide,.fini #vide{display:none}
+#attente{display:none;font-size:32px;font-weight:600;letter-spacing:-.02em;color:var(--muted)}
+.analyse #attente{display:block}
+#attente::after{content:"";animation:points 1.2s steps(4,end) infinite}
+#message{margin:0;padding:14px 18px;border:1px solid var(--ink);border-radius:var(--r-l);font-size:14px}
+
+#bilan{display:none;border:1px solid var(--ink);border-radius:var(--r-l);padding:20px 22px;background:transparent;color:var(--ink)}
+#bilan.on{display:block;animation:entree .5s both}
+#bilan.incertain{border-style:dashed;color:var(--muted)}
+.etiquette{margin:0 0 8px;font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.65}
+
+#mot{margin:0;font-weight:600;font-size:clamp(38px,7.4vh,76px);line-height:1;letter-spacing:-.04em;
+  display:flex;flex-wrap:wrap;column-gap:.22em;padding-bottom:.1em}
+#mot .m{display:inline-block;overflow:hidden;padding:0 .04em .08em 0}
+#mot .m span{display:inline-block;transform:translateY(110%);animation:monte .8s cubic-bezier(.2,.8,.2,1) forwards}
+#bilan.incertain #mot{color:var(--muted)}
+#phrase{margin:8px 0 16px;font-size:14.5px;line-height:1.45;opacity:0;animation:fondu .6s .5s forwards}
+#phrase small{display:block;margin-top:3px;opacity:.7;font-size:12.5px}
+
+.marge{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 16px;font-size:12px;font-weight:600;
+  letter-spacing:.05em;text-transform:uppercase}
+#val-marge{font-size:24px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.vu{display:flex;gap:14px;align-items:center;padding-top:14px;border-top:1px solid currentColor}
+#zone{width:72px;height:72px;flex:none;border:1px solid currentColor;padding:3px;image-rendering:pixelated;background:var(--paper)}
+.vu p{margin:0;font-size:12.5px;line-height:1.45;opacity:.8}
+.vu b{display:block;font-weight:600;margin-bottom:2px}
+.prudence{margin:12px 0 0;font-size:11.5px;line-height:1.5;opacity:.7}
+
+footer{display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:space-between;padding-top:10px;
+  border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+
+@keyframes balayage{0%{transform:translateY(-100%)}100%{transform:translateY(var(--h,600px))}}
+@keyframes monte{to{transform:none}}
+@keyframes fondu{to{opacity:1}}
+@keyframes entree{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes points{0%{content:""}25%{content:"."}50%{content:".."}75%,100%{content:"..."}}
+
+/* ---------- Écrans peu hauts ---------- */
+@media (min-width:861px) and (max-height:820px){
+  main{padding-top:14px;gap:12px}
+  .consigne{display:none}
+  .etiquette{display:none}
+  #bilan{padding:16px 18px}
+  #phrase{margin:6px 0 12px}
+  #phrase small{display:none}
+  .marge{margin-bottom:12px}
+  #zone{width:56px;height:56px}
+  .prudence{margin-top:10px}
+}
+@media (min-width:861px) and (max-height:680px){
+  .prudence{display:none}
+  #vide{padding:14px}
+}
+
+/* ---------- Tablette et mobile : empilé, défilement naturel ---------- */
+@media (max-width:860px){
+  main{height:auto;min-height:100dvh;display:block;padding:16px 16px 12px}
+  header{margin-bottom:20px}
+  .grille{grid-template-columns:1fr;gap:28px}
+  section{display:block}
+  #depot{height:min(62dvh,520px)}
+  #resultat{overflow:visible}
+  #mot{font-size:clamp(44px,13vw,72px)}
+  footer{margin-top:28px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  #mot .m span{transform:none}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Lecture d'expression faciale</h1>
+  <p class="sous-titre"><b>Sourire ou neutre ?</b> Le modèle estime l'expression la plus probable, sans jamais l'affirmer.</p>
+</header>
+
+<div class="grille">
+  <section aria-labelledby="t-photo">
+    <h2 id="t-photo">01 · Votre photo</h2>
+    <p class="consigne">Choisissez une photo avec un visage de face, bien éclairé.</p>
+    <label id="depot">
+      <input type="file" id="choix" accept="image/*">
+      <div id="invite">
+        <strong>Déposez une photo ici</strong>
+        <p>ou cliquez pour choisir un fichier</p>
+        <span class="bouton">Choisir une photo</span>
+        <ul class="conseils"><li>de face</li><li>bien éclairé</li><li>un seul visage</li></ul>
+      </div>
+      <div id="scene">
+        <div id="cadrage">
+          <img id="apercu" alt="Photo choisie">
+          <div id="scan"></div>
+          <div id="cadre"><i></i><i></i><i></i><i></i><b>Visage détecté</b></div>
+        </div>
+      </div>
+    </label>
+    <div class="legende"><span id="nomfichier">Aucune photo</span><button type="button" id="nouvelle">Nouvelle photo</button></div>
+  </section>
+
+  <section id="resultat" aria-live="polite" aria-labelledby="t-res">
+    <h2 id="t-res">02 · Lecture</h2>
+    <div id="vide"><strong>En attente d'un visage.</strong>L'expression estimée apparaîtra ici, avec la marge du modèle.</div>
+    <div id="attente">Analyse</div>
+    <p id="message" hidden></p>
+    <div id="bilan">
+      <p class="etiquette">Expression la plus probable</p>
+      <p id="mot"></p>
+      <p id="phrase"></p>
+      <p class="marge"><span>Marge du modèle</span><span id="val-marge">–</span></p>
+      <div class="vu">
+        <canvas id="zone" width="48" height="48" role="img" aria-label="Visage analysé, 48 par 48 pixels en gris"></canvas>
+        <p><b>Ce que voit le modèle</b>Le visage en 48 × 48 pixels, en gris.</p>
+      </div>
+      <p class="prudence">Estimation statistique à partir d'une seule image. Elle ne reflète pas l'émotion réelle de la personne et peut se tromper selon la lumière, l'angle ou les accessoires.</p>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <span>Votre photo est analysée pour produire ce résultat uniquement.</span>
+  <span>Catégories : sourire · neutre</span>
+</footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const [depot, choix, apercu, scene, cadrage, cadre, message, bilan, mot, phrase, zone, nouvelle, nomfichier] =
+  ["depot","choix","apercu","scene","cadrage","cadre","message","bilan","mot","phrase","zone","nouvelle","nomfichier"].map($);
+const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const DEMO = location.protocol === "file:" || /[?&]demo/.test(location.search);
+let jeton = 0;
+
+const attendre = ms => new Promise(r => setTimeout(r, ms));
+
+/* Ajuste la photo à la hauteur du panneau (jamais l'inverse) */
+function ajuster() {
+  if (!apercu.naturalWidth) return;
+  const bw = scene.clientWidth, bh = scene.clientHeight;
+  if (!bw || !bh) return;
+  const ratio = apercu.naturalWidth / apercu.naturalHeight;
+  const w = Math.min(bw, bh * ratio), h = w / ratio;
+  cadrage.style.width = Math.floor(w) + "px";
+  cadrage.style.height = Math.floor(h) + "px";
+  cadrage.style.setProperty("--h", Math.floor(h) + "px");
+}
+new ResizeObserver(ajuster).observe(scene);
+addEventListener("resize", ajuster);
+
+function ecrireMot(texte) {
+  mot.textContent = "";
+  texte.split(" ").forEach((m, i) => {
+    const w = document.createElement("span"); w.className = "m";
+    const s = document.createElement("span"); s.textContent = m; s.style.animationDelay = i * 0.12 + "s";
+    w.appendChild(s); mot.appendChild(w);
+  });
+}
+
+async function afficherVisage(src) {
+  const img = new Image();
+  await new Promise(ok => { img.onload = ok; img.onerror = ok; img.src = src; });
+  const ctx = zone.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  for (const n of (reduit ? [48] : [4, 8, 12, 24, 48])) {
+    const tmp = document.createElement("canvas"); tmp.width = tmp.height = n;
+    tmp.getContext("2d").drawImage(img, 0, 0, n, n);
+    ctx.clearRect(0, 0, 48, 48); ctx.drawImage(tmp, 0, 0, 48, 48);
+    await attendre(140);
+  }
+}
+
+/* L'API renvoie la classe et la distance à la frontière du SVM (pas une probabilité) */
+function interpreter(r) {
+  const gagnant = r.reponse === "sourire" ? "sourire" : "neutre";
+  const marge = Math.abs(Number(r.marge) || 0);
+  let mottxt, classe, texte, nuance;
+  if (marge < 0.2) { mottxt = "Indécis"; classe = "incertain"; texte = "Le modèle ne parvient pas à trancher."; nuance = "Essayez une photo plus nette, de face et mieux éclairée."; }
+  else if (marge < 0.85) { mottxt = gagnant === "sourire" ? "Plutôt sourire" : "Plutôt neutre"; classe = gagnant;
+    texte = "Une tendance se dégage, mais elle reste fragile."; nuance = "Marge faible : à interpréter avec prudence."; }
+  else { mottxt = gagnant === "sourire" ? "Sourire" : "Neutre"; classe = gagnant;
+    texte = gagnant === "sourire" ? "Le modèle estime qu'un sourire est probable." : "Le modèle estime que l'expression est probablement neutre.";
+    nuance = "Marge plus nette, mais jamais une certitude."; }
+  return { marge, mottxt, classe, texte, nuance };
+}
+
+function reinitialiser() {
+  jeton++;
+  depot.classList.remove("rempli");
+  document.body.classList.remove("analyse", "fini");
+  bilan.className = ""; cadre.classList.remove("on");
+  message.hidden = true; nomfichier.textContent = "Aucune photo";
+  apercu.removeAttribute("src");
+  cadrage.style.width = cadrage.style.height = "";
+}
+
+async function demoReponse() {
+  await attendre(1800);
+  const W = apercu.naturalWidth, H = apercu.naturalHeight;
+  const cx = .5, cy = .3, l = .2, h = l * W / H * 1.15;
+  const c = document.createElement("canvas"); c.width = c.height = 48;
+  const g = c.getContext("2d");
+  g.drawImage(apercu, (cx - l / 2) * W, (cy - h / 2) * H, l * W, h * H, 0, 0, 48, 48);
+  const d = g.getImageData(0, 0, 48, 48);
+  for (let i = 0; i < d.data.length; i += 4) { const v = .3 * d.data[i] + .59 * d.data[i + 1] + .11 * d.data[i + 2]; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; }
+  g.putImageData(d, 0, 0);
+  return { reponse: Math.random() > .5 ? "sourire" : "neutre", marge: [0.3, 0.9, 1.8][Math.floor(Math.random() * 3)],
+           cadre: [cx - l / 2, cy - h / 2, l, h], visage: c.toDataURL("image/png").split(",")[1] };
+}
+
+async function interroger(photo) {
+  let rep;
+  try {
+    const envoi = new FormData(); envoi.append("fichier", photo);
+    rep = await fetch("/predire", { method: "POST", body: envoi });
+  } catch (e) {
+    if (DEMO) return demoReponse();
+    const err = new Error("Le serveur ne répond pas. Réessayez dans une minute."); err.direct = true; throw err;
+  }
+  const brut = await rep.text();
+  try { return JSON.parse(brut); }
+  catch (e) { const err = new Error("Réponse inattendue du serveur (code " + rep.status + ")."); err.direct = true; throw err; }
+}
+
+async function analyser(photo) {
+  if (!photo) return;
+  const moi = ++jeton;
+  apercu.src = URL.createObjectURL(photo);
+  nomfichier.textContent = photo.name || "Photo";
+  depot.classList.add("rempli");
+  document.body.classList.remove("fini"); document.body.classList.add("analyse");
+  bilan.className = ""; cadre.classList.remove("on"); message.hidden = true;
+  await new Promise(ok => (apercu.complete && apercu.naturalWidth) ? ok() : (apercu.onload = apercu.onerror = ok));
+  ajuster();
+  try {
+    const r = await interroger(photo);
+    if (moi !== jeton) return;
+    if (r.erreur) { const err = new Error(r.erreur + ". Essayez une autre photo."); err.direct = true; throw err; }
+
+    if (Array.isArray(r.cadre)) {
+      const [x, y, l, h] = r.cadre.map(v => v * 100 + "%");
+      Object.assign(cadre.style, { left: x, top: y, width: l, height: h });
+    }
+    document.body.classList.remove("analyse"); document.body.classList.add("fini");
+    if (Array.isArray(r.cadre)) requestAnimationFrame(() => requestAnimationFrame(() => cadre.classList.add("on")));
+
+    const v = interpreter(r);
+    ecrireMot(v.mottxt);
+    phrase.innerHTML = "";
+    phrase.append(v.texte);
+    const nu = document.createElement("small"); nu.textContent = v.nuance; phrase.appendChild(nu);
+    phrase.style.animation = "none"; void phrase.offsetWidth; phrase.style.animation = "";
+    $("val-marge").textContent = v.marge.toFixed(2).replace(".", ",");
+    bilan.className = "on " + v.classe;
+    if (r.visage) afficherVisage("data:image/png;base64," + r.visage);
+  } catch (e) {
+    console.error(e);
+    if (moi !== jeton) return;
+    document.body.classList.remove("analyse");
+    message.hidden = false;
+    message.textContent = e.direct ? e.message : "Une erreur est survenue à l'affichage (" + e.message + ").";
+  }
+}
+
+choix.onchange = () => { analyser(choix.files[0]); choix.value = ""; };
+depot.ondragover = e => { e.preventDefault(); depot.classList.add("survol"); };
+depot.ondragleave = () => depot.classList.remove("survol");
+depot.ondrop = e => { e.preventDefault(); depot.classList.remove("survol"); analyser(e.dataTransfer.files[0]); };
+depot.addEventListener("click", e => { if (depot.classList.contains("rempli")) e.preventDefault(); });
+nouvelle.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); reinitialiser(); choix.click(); });
+</script>
+</body>
+</html>
