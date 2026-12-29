@@ -1,0 +1,6 @@
+.venv
+data
+fer2013
+.git
+.dvc
+mlflow.db
